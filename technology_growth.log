@@ -1,0 +1,295 @@
+-------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /private/tmp/econ388-final.vTYlW5/technology_growth.log
+  log type:  text
+ opened on:   7 Dec 2026, 22:58:43
+
+. 
+. * Clean country names so they match Penn World Table.
+. use "data/chat.dta", clear
+
+. keep if inrange(year, 1970, 2000)
+(36,708 observations deleted)
+
+. keep country_name year ag_tractor radio elecprod telephone vehicle_car
+
+. rename country_name country
+
+. replace country = "Bolivia (Plurinational State of)" if country == "Bolivia"
+(31 real changes made)
+
+. replace country = "Bosnia and Herzegovina" if country == "Bosnia-Herzegovina"
+(31 real changes made)
+
+. replace country = "Myanmar" if country == "Burma"
+(31 real changes made)
+
+. replace country = "D.R. of the Congo" if country == "Democratic Republic of t
+> he Congo"
+(31 real changes made)
+
+. replace country = "China, Hong Kong SAR" if country == "Hong Kong"
+(31 real changes made)
+
+. replace country = "Iran (Islamic Republic of)" if country == "Iran"
+(31 real changes made)
+
+. replace country = "Côte d'Ivoire" if country == "Ivory Coast"
+(31 real changes made)
+
+. replace country = "Lao People's DR" if country == "Laos"
+(31 real changes made)
+
+. replace country = "North Macedonia" if country == "Macedonia"
+(31 real changes made)
+
+. replace country = "Republic of Moldova" if country == "Moldova"
+(31 real changes made)
+
+. replace country = "Congo" if country == "Republic of the Congo"
+(31 real changes made)
+
+. replace country = "Russian Federation" if country == "Russia"
+(31 real changes made)
+
+. replace country = "Slovakia" if country == "Slovak Republic"
+(31 real changes made)
+
+. replace country = "Republic of Korea" if country == "South Korea"
+(31 real changes made)
+
+. replace country = "Eswatini" if country == "Swaziland"
+(31 real changes made)
+
+. replace country = "Syrian Arab Republic" if country == "Syria"
+(31 real changes made)
+
+. replace country = "U.R. of Tanzania: Mainland" if country == "Tanzania"
+(31 real changes made)
+
+. replace country = "Venezuela (Bolivarian Republic of)" if country == "Venezua
+> la"
+variable country was str32 now str34
+(31 real changes made)
+
+. replace country = "Viet Nam" if country == "Vietnam"
+(31 real changes made)
+
+. isid country year
+
+. tempfile chat
+
+. save `chat'
+file /var/folders/kj/bz3sdx3n2vq1hgn8vmh432w00000gn/T//St46394.000001 saved
+    as .dta format
+
+. 
+. * Keep PWT countries for the GDP comparison, even without CHAT data.
+. use "data/pwt1001.dta", clear
+
+. keep if inrange(year, 1970, 2000)
+(7,137 observations deleted)
+
+. keep countrycode country year rgdpna pop hc csh_i
+
+. merge 1:1 country year using `chat'
+
+    Result                      Number of obs
+    -----------------------------------------
+    Not matched                         1,426
+        from master                     1,054  (_merge==1)
+        from using                        372  (_merge==2)
+
+    Matched                             4,619  (_merge==3)
+    -----------------------------------------
+
+. tab country if _merge == 2
+
+                      Country name |      Freq.     Percent        Cum.
+-----------------------------------+-----------------------------------
+                       Afghanistan |         31        8.33        8.33
+                              Cuba |         31        8.33       16.67
+                    Czechoslovakia |         31        8.33       25.00
+                           Eritrea |         31        8.33       33.33
+                     French Guiana |         31        8.33       41.67
+                         Indochina |         31        8.33       50.00
+                             Libya |         31        8.33       58.33
+                     North Vietnam |         31        8.33       66.67
+                  Papua New Guinea |         31        8.33       75.00
+                           Somalia |         31        8.33       83.33
+                     South Vietnam |         31        8.33       91.67
+                       South Yemen |         31        8.33      100.00
+-----------------------------------+-----------------------------------
+                             Total |        372      100.00
+
+. drop if _merge == 2
+(372 observations deleted)
+
+. drop _merge
+
+. 
+. gen developed = inlist(countrycode, "FRA", "DEU", "ITA", "JPN", "GBR", "USA")
+
+. label define groups 0 "Non-developed" 1 "Developed"
+
+. label values developed groups
+
+. 
+. * F. means next year and leaves gaps missing.
+. encode countrycode, gen(country_id)
+
+. xtset country_id year
+
+Panel variable: country_id (strongly balanced)
+ Time variable: year, 1970 to 2000
+         Delta: 1 unit
+
+. gen gdp_pc = rgdpna / pop if pop > 0 & pop < .
+(541 missing values generated)
+
+. gen gdp_growth = 100 * (F.gdp_pc / gdp_pc - 1) if gdp_pc > 0 & gdp_pc < .
+(722 missing values generated)
+
+. gen log_gdp_pc = ln(gdp_pc)
+(541 missing values generated)
+
+. 
+. * Divide technology totals by population before calculating growth.
+. foreach tech in ag_tractor radio elecprod telephone vehicle_car {
+  2.     gen `tech'_pc = `tech' / pop if pop > 0 & pop < . & `tech' >= 0
+  3.     gen `tech'_growth = 100 * (F.`tech'_pc / `tech'_pc - 1) if `tech'_pc >
+>  0 & `tech'_pc < .
+  4. }
+(1,690 missing values generated)
+(1,834 missing values generated)
+(1,835 missing values generated)
+(1,980 missing values generated)
+(2,018 missing values generated)
+(2,166 missing values generated)
+(2,660 missing values generated)
+(2,887 missing values generated)
+(2,634 missing values generated)
+(2,824 missing values generated)
+
+. drop if year == 2000
+(183 observations deleted)
+
+. 
+. * Population-weighted averages use the available observations for each measur
+> e.
+. preserve
+
+. collapse (mean) gdp_growth ag_tractor_growth radio_growth elecprod_growth ///
+>     telephone_growth vehicle_car_growth [aw=pop], by(developed)
+
+. list developed gdp_growth ag_tractor_growth radio_growth elecprod_growth ///
+>     telephone_growth vehicle_car_growth, noobs clean
+
+        developed   gdp_gr~h   ag_tra~h   radio_~h   elecpr~h   teleph~h   vehi
+> cl~h  
+    Non-developed   2.573562   4.303086   5.065052   5.569144   10.65726   7.28
+> 6271  
+        Developed   2.398916   .8600579   1.858477   2.593131   4.498081   3.44
+> 0677  
+
+. restore
+
+. 
+. * Control for starting income, human capital, investment share, and year.
+. regress gdp_growth ag_tractor_growth radio_growth elecprod_growth ///
+>     telephone_growth vehicle_car_growth log_gdp_pc hc csh_i i.year, vce(clust
+> er country_id)
+
+Linear regression                               Number of obs     =      1,888
+                                                F(36, 120)        =       9.78
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1156
+                                                Root MSE          =     5.8898
+
+                           (Std. err. adjusted for 121 clusters in country_id)
+------------------------------------------------------------------------------
+             |               Robust
+  gdp_growth | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ag_tractor~h |   .0116137   .0124651     0.93   0.353    -.0130663    .0362937
+radio_growth |  -.0143084    .020775    -0.69   0.492    -.0554414    .0268246
+elecprod_g~h |   .0387692   .0214418     1.81   0.073    -.0036841    .0812225
+telephone_~h |   .0917612   .0187364     4.90   0.000     .0546644    .1288581
+vehicle_ca~h |   .0097808    .020824     0.47   0.639    -.0314492    .0510108
+  log_gdp_pc |  -.3663586   .5399321    -0.68   0.499    -1.435387    .7026694
+          hc |   .7466844   .7026685     1.06   0.290    -.6445504    2.137919
+       csh_i |   4.631838   3.320929     1.39   0.166    -1.943371    11.20705
+             |
+        year |
+       1971  |   .4317517   .6455563     0.67   0.505    -.8464048    1.709908
+       1972  |   .4268962   .6448854     0.66   0.509    -.8499321    1.703724
+       1973  |  -.4348558   .8129351    -0.53   0.594    -2.044411    1.174699
+       1974  |  -2.499159    .862757    -2.90   0.004    -4.207358   -.7909605
+       1975  |    .538096   .7425054     0.72   0.470    -.9320129    2.008205
+       1976  |  -1.742024   .6421824    -2.71   0.008      -3.0135   -.4705475
+       1977  |   -1.22506   .7305727    -1.68   0.096    -2.671543    .2214226
+       1978  |  -.6611461   .6850823    -0.97   0.336    -2.017561    .6952692
+       1979  |  -2.186965   .7058859    -3.10   0.002     -3.58457   -.7893601
+       1980  |  -2.626263   .7879533    -3.33   0.001    -4.186356   -1.066171
+       1981  |  -3.336497   .8115437    -4.11   0.000    -4.943297   -1.729697
+       1982  |  -3.895741   .7633744    -5.10   0.000    -5.407169   -2.384313
+       1983  |  -2.105922   .6717412    -3.14   0.002    -3.435923   -.7759215
+       1984  |  -2.105708   .6457378    -3.26   0.001    -3.384224   -.8271927
+       1985  |  -1.239879   .7117104    -1.74   0.084    -2.649016    .1692585
+       1986  |  -1.631176   .6723034    -2.43   0.017     -2.96229   -.3000626
+       1987  |  -.3423307   .6802168    -0.50   0.616    -1.689113    1.004451
+       1988  |  -1.368024   1.002582    -1.36   0.175    -3.353067    .6170181
+       1989  |   -2.63532   1.473531    -1.79   0.076    -5.552809    .2821677
+       1990  |  -4.156126   1.182227    -3.52   0.001    -6.496853     -1.8154
+       1991  |  -4.071235   1.150019    -3.54   0.001    -6.348193   -1.794277
+       1992  |  -5.458268   1.266945    -4.31   0.000    -7.966731   -2.949804
+       1993  |   -5.98783    1.81358    -3.30   0.001    -9.578592   -2.397068
+       1994  |  -1.086394   1.231003    -0.88   0.379    -3.523694    1.350906
+       1995  |  -.4523351   .9572054    -0.47   0.637    -2.347535    1.442865
+       1996  |   1.539138    2.52109     0.61   0.543    -3.452445    6.530721
+       1997  |   -.832576   .8388911    -0.99   0.323    -2.493522    .8283699
+       1998  |  -1.121619   1.121117    -1.00   0.319    -3.341352    1.098114
+             |
+       _cons |   3.233685   3.238986     1.00   0.320    -3.179283    9.646653
+------------------------------------------------------------------------------
+
+. 
+. * Summary statistics and graph use the regression sample.
+. gen regression_sample = e(sample)
+
+. tabstat gdp_growth ag_tractor_growth radio_growth elecprod_growth ///
+>     telephone_growth vehicle_car_growth log_gdp_pc hc csh_i if regression_sam
+> ple, ///
+>     statistics(n mean sd min max) columns(statistics)
+
+    Variable |         N      Mean        SD       Min       Max
+-------------+--------------------------------------------------
+  gdp_growth |      1888  1.430937  6.202853 -50.31095  91.58395
+ag_tractor~h |      1888  2.224599  13.26841 -58.96336  290.3961
+radio_growth |      1888  5.151313  8.927784 -25.11173  120.3643
+elecprod_g~h |      1888  4.561683  17.25232 -82.21907  508.6287
+telephone_~h |      1888  5.097021  8.841819 -64.65752  74.52071
+vehicle_ca~h |      1888  4.621757  13.08623 -47.01355  204.7227
+  log_gdp_pc |      1888   8.72706  1.204075  5.586667  11.93789
+          hc |      1888  1.909973   .703145  1.007409    3.5153
+       csh_i |      1888  .2101568  .1198696  .0044877  .9502093
+----------------------------------------------------------------
+
+. 
+. twoway (scatter gdp_growth elecprod_growth if regression_sample, msize(tiny))
+>  ///
+>     (lfit gdp_growth elecprod_growth if regression_sample), ///
+>     xtitle("Electricity production per capita growth (%)") ///
+>     ytitle("GDP per capita growth (%)") legend(off)
+
+. graph export "electricity_and_gdp_growth.png", width(1600) replace
+(file electricity_and_gdp_growth.png not found)
+file electricity_and_gdp_growth.png written in PNG format
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /private/tmp/econ388-final.vTYlW5/technology_growth.log
+  log type:  text
+ closed on:   7 Dec 2026, 22:58:44
+-------------------------------------------------------------------------------
